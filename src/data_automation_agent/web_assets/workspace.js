@@ -19,8 +19,15 @@ const toolList = document.querySelector("#tool-list");
 const dataset = document.querySelector("#dataset");
 const records = document.querySelector("#records");
 const download = document.querySelector("#download");
+const tableView = document.querySelector("#table-view");
+const tableHead = document.querySelector("#table-head");
+const tableBody = document.querySelector("#table-body");
+const tableNote = document.querySelector("#table-note");
+const datasetSummary = document.querySelector("#dataset-summary");
+const viewButtons = document.querySelectorAll("[data-view]");
 
 let mode = "demo";
+let view = "table";
 let livePrompt = "";
 let datasets = Object.create(null);
 let persistent = true;
@@ -42,7 +49,9 @@ function setState(label, state) {
 
 function renderDatasets(preferred = dataset.value) {
   const names = Object.keys(datasets).sort();
-  document.querySelector("#data-count").textContent = names.length;
+  const count = document.querySelector("#data-count");
+  count.textContent = names.length;
+  count.setAttribute("aria-label", names.length + (names.length === 1 ? " dataset" : " datasets"));
   document.querySelector("#empty-data").hidden = names.length > 0;
   document.querySelector("#dataset-view").hidden = names.length === 0;
   download.hidden = names.length === 0;
@@ -52,9 +61,54 @@ function renderDatasets(preferred = dataset.value) {
 }
 
 function renderRecords() {
-  records.textContent = Object.hasOwn(datasets, dataset.value)
-    ? JSON.stringify(datasets[dataset.value], null, 2)
-    : "";
+  const rows = Object.hasOwn(datasets, dataset.value) ? datasets[dataset.value] : [];
+  const fields = [...new Set(rows.flatMap(Object.keys))];
+  const shownFields = fields.slice(0, 12);
+  records.textContent = JSON.stringify(rows, null, 2);
+  datasetSummary.textContent = rows.length + (rows.length === 1 ? " record" : " records") +
+    " · " + fields.length + (fields.length === 1 ? " field" : " fields");
+
+  const header = document.createElement("tr");
+  for (const field of shownFields) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = field || "(empty field name)";
+    header.appendChild(cell);
+  }
+  tableHead.replaceChildren(header);
+
+  const body = document.createDocumentFragment();
+  for (const row of rows) {
+    const rendered = document.createElement("tr");
+    for (const field of shownFields) {
+      const cell = document.createElement("td");
+      if (Object.hasOwn(row, field)) {
+        const value = row[field];
+        cell.textContent = typeof value === "string" ? value : JSON.stringify(value);
+        cell.dataset.number = String(typeof value === "number");
+        cell.title = cell.textContent;
+      } else {
+        cell.textContent = "—";
+      }
+      rendered.appendChild(cell);
+    }
+    body.appendChild(rendered);
+  }
+  tableBody.replaceChildren(body);
+  tableNote.textContent = fields.length === 0
+    ? "These records contain empty objects. Open JSON to inspect them."
+    : "The table shows the first 12 fields. Open JSON to see every field.";
+  tableNote.hidden = view !== "table" || (fields.length > 0 && fields.length <= 12);
+}
+
+function setView(nextView) {
+  view = nextView;
+  records.hidden = view !== "json";
+  tableView.hidden = view !== "table";
+  for (const button of viewButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  }
+  renderRecords();
 }
 
 function syncStorage() {
@@ -86,7 +140,7 @@ function setMode(nextMode) {
   prompt.placeholder = live ? "Generate six fictional inventory items and save them as inventory." : "";
   modeNote.textContent = live
     ? "Dataset names can be reused in later requests from this browser."
-    : "The demo runs a preset workflow through the agent’s real tools. It needs no API key.";
+    : "The preset uses real tools and requires no API key.";
   runLabel.textContent = live ? "Run agent" : "Run demo";
   for (const button of modeButtons) {
     button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
@@ -164,8 +218,13 @@ async function runRequest(event) {
     showNotice(navigator.locks ? await navigator.locks.request(storageKey, persist) : persist());
     for (const tool of payload.tools) {
       const item = document.createElement("li");
-      item.textContent = tool.name + (tool.status === "error" ? " · error" : " · ok");
+      const name = document.createElement("span");
+      const status = document.createElement("span");
+      name.textContent = tool.name;
+      status.textContent = tool.status === "error" ? "Error" : "Complete";
+      status.className = "tool-status";
       item.dataset.status = tool.status;
+      item.append(name, status);
       toolList.appendChild(item);
     }
     toolList.hidden = payload.tools.length === 0;
@@ -182,6 +241,9 @@ async function runRequest(event) {
 
 for (const button of modeButtons) {
   button.addEventListener("click", () => setMode(button.dataset.mode));
+}
+for (const button of viewButtons) {
+  button.addEventListener("click", () => setView(button.dataset.view));
 }
 form.addEventListener("submit", runRequest);
 dataset.addEventListener("change", renderRecords);

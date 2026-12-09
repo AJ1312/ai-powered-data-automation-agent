@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import monotonic
 from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -23,6 +24,7 @@ from data_automation_agent.tools import make_tools
 ASSETS = Path(__file__).with_name("web_assets")
 MAX_BROWSER_DATASETS = 8
 WEB_GRAPH_STEPS = 12
+MODEL_TIME_BUDGET_SECONDS = 50
 
 app = FastAPI(
     title="Data Automation Agent",
@@ -95,7 +97,7 @@ def _live_model(api_key: str) -> ChatOpenAI:
         api_key=api_key,
         base_url="https://api.openai.com/v1",
         model="gpt-4.1-mini",
-        timeout=15,
+        timeout=MODEL_TIME_BUDGET_SECONDS,
         max_retries=0,
     )
 
@@ -115,7 +117,16 @@ def _run(
 
         dataset_tools = make_tools(store)
         if isinstance(model, ChatOpenAI):
-            model = model.bind_tools(dataset_tools, parallel_tool_calls=False)
+            bound_model = model.bind_tools(dataset_tools, parallel_tool_calls=False)
+            deadline = monotonic() + MODEL_TIME_BUDGET_SECONDS
+
+            def invoke_live(messages: list[BaseMessage]) -> AIMessage:
+                remaining = deadline - monotonic()
+                if remaining < 1:
+                    raise HTTPException(504, "The workflow timed out. Try a smaller request.")
+                return bound_model.invoke(messages, timeout=remaining)
+
+            model = RunnableLambda(invoke_live)
         graph = build_agent(model, dataset_tools)
         try:
             messages = graph.invoke(

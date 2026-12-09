@@ -17,6 +17,19 @@ On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.p
 
 The demo uses a scripted model and a temporary directory. It runs the real graph and storage tools, saves sample inventory, retrieves a filtered subset, and profiles the dataset. It requires no API key and makes no network calls.
 
+## Web app
+
+```bash
+python -m pip install -e '.[dev]'
+uvicorn app:app --reload
+```
+
+Open `http://localhost:8000` and choose **Run demo** for the preset workflow or **Live** to enter a prompt and supply an OpenAI API key. The web app sends the key with each live request and keeps it out of browser storage. Live requests send the prompt and any data read by the model to OpenAI.
+
+The browser workspace holds up to eight datasets and can export them as JSON. Each browser keeps its own datasets. The web server uses temporary files for each run, and the CLI continues to use the local directory you specify.
+
+Vercel can import this repository as a FastAPI project. The repository root contains the entry point and configuration, and the demo works without deployment environment variables.
+
 ## Run with an LLM
 
 Copy `.env.example` to `.env`, set `OPENAI_API_KEY`, and optionally change `OPENAI_MODEL`. The default model is `gpt-4.1-mini`.

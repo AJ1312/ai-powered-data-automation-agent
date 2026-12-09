@@ -9,6 +9,7 @@ description = "A LangGraph agent for generating and querying local JSON datasets
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
+    "fastapi>=0.115,<1",
     "langchain-core>=1.0,<2",
     "langchain-openai>=1.0,<2",
     "langgraph>=1.0,<2",
@@ -18,7 +19,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10", "ruff>=0.11,<1"]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "uvicorn>=0.34,<1"]
 
 [project.scripts]
 data-agent = "data_automation_agent.cli:main"

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Data Automation Agent</title>
+  <link rel="stylesheet" href="/assets/workspace.css">
+  <script src="/assets/workspace.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/" aria-label="Data Automation Agent home">
+        <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Data Agent</span>
+      </a>
+      <a class="repo-link" href="https://github.com/AJ1312/ai-powered-data-automation-agent">
+        GitHub <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="container workspace">
+    <section class="intro">
+      <h1>Data Automation Agent</h1>
+      <p>Generate, filter, and summarize JSON datasets with a natural-language request.</p>
+    </section>
+
+    <div class="workbench">
+      <section class="card" aria-labelledby="request-heading">
+        <div class="card-heading">
+          <h2 id="request-heading">Request</h2>
+          <div class="switch" aria-label="Execution mode" role="group">
+            <button type="button" data-mode="demo" aria-pressed="true">Demo</button>
+            <button type="button" data-mode="live" aria-pressed="false">Live</button>
+          </div>
+        </div>
+        <form id="request-form">
+          <div id="key-field" hidden>
+            <label for="key">OpenAI API key</label>
+            <input type="password" id="key" autocomplete="off" spellcheck="false"
+                   placeholder="sk-…" maxlength="512">
+            <p class="hint">Your key is used for the request and is never saved. The prompt and data used by the agent are sent to OpenAI.</p>
+          </div>
+          <label for="prompt">Prompt</label>
+          <textarea id="prompt" rows="4" maxlength="3000" readonly>Save three fictional inventory records, show the electronics, and report the dataset's fields.</textarea>
+          <p class="hint" id="mode-note">The demo runs a preset workflow through the agent’s real tools. It needs no API key.</p>
+          <button class="primary" id="run-button" type="submit">
+            <span id="run-label">Run demo</span> <span aria-hidden="true">→</span>
+          </button>
+        </form>
+      </section>
+
+      <section class="card output-card" aria-labelledby="output-heading">
+        <div class="card-heading">
+          <h2 id="output-heading">Agent output</h2>
+          <span id="run-state" class="state" data-state="ready">Ready</span>
+        </div>
+        <div id="outcome" aria-live="polite" aria-atomic="true">
+          <div class="empty-result" id="empty-result">
+            <span class="result-symbol" aria-hidden="true">›_</span>
+            <p>Run a request to see the response and tool activity.</p>
+          </div>
+          <p id="response" class="response" hidden></p>
+          <p id="notice" class="notice" hidden></p>
+        </div>
+        <ol class="tool-list" id="tool-list" aria-label="Tool activity" hidden></ol>
+      </section>
+    </div>
+
+    <section class="card datasets" aria-labelledby="datasets-heading">
+      <div class="card-heading">
+        <div>
+          <h2 id="datasets-heading">Datasets <span id="data-count" class="count">0</span></h2>
+          <p class="hint" id="data-note">Saved in this browser.</p>
+        </div>
+        <button type="button" class="secondary" id="download" hidden>Download JSON</button>
+      </div>
+      <p id="empty-data" class="empty-data">Saved datasets will appear here.</p>
+      <div class="dataset-view" id="dataset-view" hidden>
+        <label for="dataset">Dataset</label>
+        <select id="dataset"></select>
+        <pre id="records" tabindex="0" aria-label="Selected dataset JSON"></pre>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
